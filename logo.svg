@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Roomsplit logo">
+  <!-- Original mark: a house divided into differently sized rooms -->
+  <rect width="120" height="120" rx="26" fill="#4cc38a"/>
+  <path d="M60 22 L100 52 v42 a4 4 0 0 1 -4 4 H24 a4 4 0 0 1 -4 -4 V52 Z" fill="#101418"/>
+  <path d="M60 34 L88 55 v33 H60 Z" fill="#f5a97f"/>
+  <path d="M60 34 L32 55 v14 h28 Z" fill="#e9edf2"/>
+  <path d="M32 73 h28 v15 H32 Z" fill="#8d9aa8"/>
+</svg>

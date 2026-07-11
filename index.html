@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roomsplit — fair rent for every room</title>
+<meta name="description" content="Split rent fairly between roommates based on room size and perks. No signup, no math fights.">
+<style>
+  :root {
+    --bg: #101418;
+    --panel: #171d24;
+    --panel-2: #1f2731;
+    --border: #2c3745;
+    --text: #e9edf2;
+    --muted: #8d9aa8;
+    --accent: #4cc38a;
+    --accent-2: #f5a97f;
+    --danger: #e5484d;
+    --chip: #263140;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(900px 400px at 85% -5%, rgba(76,195,138,.10), transparent), var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 34px 20px 80px; }
+  header.top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  header.top svg { width: 36px; height: 36px; border-radius: 9px; }
+  header.top h1 { font-size: 24px; font-weight: 700; letter-spacing: -.3px; }
+  header.top h1 em { color: var(--accent); font-style: normal; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 30px; }
+  .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; align-items: start; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.2px; color: var(--accent); margin-bottom: 14px;
+  }
+  label.f { display: block; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  label.f span { display: block; margin-bottom: 4px; }
+  input, select {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font: inherit; font-size: 14px; padding: 9px 11px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(76,195,138,.13); }
+  .rooms-head {
+    display: grid; grid-template-columns: 1.2fr 76px 86px 1fr 30px; gap: 8px;
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--muted); margin-bottom: 6px; padding: 0 2px;
+  }
+  .room-row { display: grid; grid-template-columns: 1.2fr 76px 86px 1fr 30px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .room-row input { padding: 8px 10px; font-size: 13px; }
+  .perk-box { display: flex; gap: 5px; flex-wrap: wrap; }
+  .perk {
+    font-size: 11px; padding: 4px 8px; border-radius: 999px; background: var(--chip);
+    border: 1px solid var(--border); color: var(--muted); cursor: pointer; user-select: none;
+    transition: all .12s;
+  }
+  .perk.on { background: rgba(76,195,138,.16); border-color: var(--accent); color: var(--accent); }
+  .x {
+    background: none; border: none; color: var(--muted); font-size: 17px; cursor: pointer;
+    border-radius: 6px; height: 28px; line-height: 1;
+  }
+  .x:hover { color: var(--danger); background: rgba(229,72,77,.1); }
+  .add {
+    width: 100%; background: none; border: 1px dashed var(--border); color: var(--muted);
+    border-radius: 8px; padding: 9px; font: inherit; font-size: 13px; cursor: pointer; margin-top: 2px;
+  }
+  .add:hover { color: var(--accent); border-color: var(--accent); }
+  details.adv { margin-top: 16px; }
+  details.adv summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+  details.adv .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .result-room { padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .result-room:last-of-type { border-bottom: none; }
+  .rr-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .rr-top .nm { font-weight: 600; font-size: 15px; }
+  .rr-top .amt { font-weight: 700; font-size: 17px; color: var(--accent); }
+  .rr-sub { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-bottom: 7px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #79d8ab); }
+  .total-line {
+    display: flex; justify-content: space-between; padding-top: 14px; margin-top: 4px;
+    font-weight: 700; font-size: 15px;
+  }
+  .empty { color: var(--muted); font-size: 13.5px; font-style: italic; padding: 18px 0; text-align: center; }
+  .copy {
+    width: 100%; margin-top: 16px; background: var(--accent); border: none; color: #06281a;
+    font: inherit; font-weight: 700; font-size: 14px; padding: 12px; border-radius: 10px; cursor: pointer;
+  }
+  .copy:hover { filter: brightness(1.07); }
+  .copy.ok { background: var(--accent-2); color: #3a1f0a; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 10px; text-align: center; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .rooms-head { display: none; }
+    .room-row { grid-template-columns: 1fr 70px 80px; grid-auto-rows: auto; }
+    .room-row .perk-box { grid-column: 1 / -1; }
+    .room-row .x { position: absolute; margin-left: -34px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="120" height="120" rx="26" fill="#4cc38a"/>
+      <path d="M60 22 L100 52 v42 a4 4 0 0 1 -4 4 H24 a4 4 0 0 1 -4 -4 V52 Z" fill="#101418"/>
+      <path d="M60 34 L88 55 v33 H60 Z" fill="#f5a97f"/>
+      <path d="M60 34 L32 55 v14 h28 Z" fill="#e9edf2"/>
+      <path d="M32 73 h28 v15 H32 Z" fill="#8d9aa8"/>
+    </svg>
+    <h1>room<em>split</em></h1>
+  </header>
+  <p class="sub">Split rent fairly by room size and perks — no signup, no math fights.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Your place</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <label class="f"><span>Total monthly rent</span>
+          <input id="rent" type="number" min="0" step="any" placeholder="2400">
+        </label>
+        <label class="f"><span>Currency</span>
+          <select id="cur">
+            <option value="$" selected>USD ($)</option>
+            <option value="€">EUR (€)</option>
+            <option value="£">GBP (£)</option>
+            <option value="CA$">CAD (CA$)</option>
+            <option value="A$">AUD (A$)</option>
+            <option value="MX$">MXN (MX$)</option>
+          </select>
+        </label>
+      </div>
+
+      <h2 style="margin-top:14px">Rooms</h2>
+      <div class="rooms-head"><span>Room / roommate</span><span>Sq ft</span><span>People</span><span>Perks</span><span></span></div>
+      <div id="rooms"></div>
+      <button type="button" class="add" id="addRoom">+ Add room</button>
+
+      <details class="adv">
+        <summary>Adjust perk premiums</summary>
+        <div class="row3">
+          <label class="f"><span>Private bath %</span><input id="wBath" type="number" value="15" step="1"></label>
+          <label class="f"><span>Great light %</span><input id="wLight" type="number" value="5" step="1"></label>
+          <label class="f"><span>Walk-in closet %</span><input id="wCloset" type="number" value="5" step="1"></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>Fair split</h2>
+      <div id="out"><p class="empty">Enter your rent and rooms — the split shows up here.</p></div>
+      <button type="button" class="copy" id="copyBtn" hidden>Copy split summary</button>
+      <p class="note">Method: each room's share is proportional to its size, bumped by perk premiums, then scaled so everything adds up to the rent. Room price divides evenly among its occupants.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var rooms = [];
+  var uid = 0;
+
+  var PERKS = [
+    { key: "bath", label: "Private bath", w: "wBath" },
+    { key: "light", label: "Great light", w: "wLight" },
+    { key: "closet", label: "Walk-in closet", w: "wCloset" }
+  ];
+
+  function money(n) {
+    return $("cur").value + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function addRoom(name, sqft, ppl) {
+    var id = ++uid;
+    var r = { id: id, name: name || "", sqft: sqft || "", ppl: ppl || 1, perks: {} };
+    rooms.push(r);
+
+    var row = document.createElement("div");
+    row.className = "room-row";
+    var perkHtml = PERKS.map(function (p) {
+      return '<span class="perk" data-k="' + p.key + '" role="button" tabindex="0">' + p.label + "</span>";
+    }).join("");
+    row.innerHTML =
+      '<input class="r-name" placeholder="Room ' + rooms.length + ' — name" value="' + esc(r.name) + '">' +
+      '<input class="r-sqft" type="number" min="0" step="any" placeholder="120" value="' + r.sqft + '">' +
+      '<input class="r-ppl" type="number" min="1" step="1" value="' + r.ppl + '">' +
+      '<span class="perk-box">' + perkHtml + "</span>" +
+      '<button type="button" class="x" title="Remove room" aria-label="Remove room">×</button>';
+    $("rooms").appendChild(row);
+
+    row.addEventListener("input", function () {
+      r.name = row.querySelector(".r-name").value;
+      r.sqft = parseFloat(row.querySelector(".r-sqft").value) || 0;
+      r.ppl = Math.max(1, parseInt(row.querySelector(".r-ppl").value, 10) || 1);
+      render();
+    });
+    row.querySelectorAll(".perk").forEach(function (el) {
+      function toggle() {
+        var k = el.dataset.k;
+        r.perks[k] = !r.perks[k];
+        el.classList.toggle("on", !!r.perks[k]);
+        render();
+      }
+      el.addEventListener("click", toggle);
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+    });
+    row.querySelector(".x").addEventListener("click", function () {
+      if (rooms.length <= 1) return;
+      rooms = rooms.filter(function (q) { return q.id !== id; });
+      row.remove();
+      render();
+    });
+    render();
+  }
+
+  function weightOf(r) {
+    var w = Math.max(0, r.sqft || 0);
+    if (w === 0) return 0;
+    PERKS.forEach(function (p) {
+      if (r.perks[p.key]) w *= 1 + (parseFloat($(p.w).value) || 0) / 100;
+    });
+    return w;
+  }
+
+  function compute() {
+    var rent = parseFloat($("rent").value) || 0;
+    var usable = rooms.filter(function (r) { return (r.sqft || 0) > 0; });
+    var totalW = usable.reduce(function (s, r) { return s + weightOf(r); }, 0);
+    return { rent: rent, usable: usable, totalW: totalW };
+  }
+
+  function render() {
+    var c = compute();
+    var out = $("out");
+    if (!c.rent || c.usable.length === 0 || c.totalW === 0) {
+      out.innerHTML = '<p class="empty">Enter your rent and rooms — the split shows up here.</p>';
+      $("copyBtn").hidden = true;
+      return;
+    }
+    var maxShare = 0;
+    var shares = c.usable.map(function (r) {
+      var share = c.rent * weightOf(r) / c.totalW;
+      if (share > maxShare) maxShare = share;
+      return { r: r, share: share };
+    });
+    out.innerHTML = shares.map(function (s, idx) {
+      var nm = s.r.name || "Room " + (idx + 1);
+      var per = s.share / s.r.ppl;
+      var perkList = PERKS.filter(function (p) { return s.r.perks[p.key]; }).map(function (p) { return p.label.toLowerCase(); }).join(", ");
+      return '<div class="result-room">' +
+        '<div class="rr-top"><span class="nm">' + esc(nm) + '</span><span class="amt">' + money(s.share) + "</span></div>" +
+        '<div class="rr-sub"><span>' + s.r.sqft + " sq ft" + (perkList ? " · " + perkList : "") + "</span><span>" +
+        (s.r.ppl > 1 ? s.r.ppl + " people · " + money(per) + " each" : "1 person") + "</span></div>" +
+        '<div class="bar"><i style="width:' + (100 * s.share / maxShare) + '%"></i></div>' +
+        "</div>";
+    }).join("") +
+    '<div class="total-line"><span>Total</span><span>' + money(c.rent) + "</span></div>";
+    $("copyBtn").hidden = false;
+  }
+
+  function summaryText() {
+    var c = compute();
+    var lines = ["Rent split — total " + money(c.rent)];
+    c.usable.forEach(function (r, idx) {
+      var share = c.rent * weightOf(r) / c.totalW;
+      var nm = r.name || "Room " + (idx + 1);
+      var line = "• " + nm + ": " + money(share);
+      if (r.ppl > 1) line += " (" + r.ppl + " people, " + money(share / r.ppl) + " each)";
+      lines.push(line);
+    });
+    lines.push("Split by room size + perks, via roomsplit.");
+    return lines.join("\n");
+  }
+
+  ["rent", "cur", "wBath", "wLight", "wCloset"].forEach(function (id) {
+    $(id).addEventListener("input", render);
+  });
+  $("addRoom").addEventListener("click", function () { addRoom(); });
+  $("copyBtn").addEventListener("click", function () {
+    var btn = $("copyBtn");
+    function done() {
+      btn.classList.add("ok"); btn.textContent = "Copied!";
+      setTimeout(function () { btn.classList.remove("ok"); btn.textContent = "Copy split summary"; }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(summaryText()).then(done, done);
+    } else { done(); }
+  });
+
+  addRoom("", "", 1);
+  addRoom("", "", 1);
+})();
+</script>
+</body>
+</html>
